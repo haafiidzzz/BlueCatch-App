@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 
-// Bar putih rounded-top dengan shadow di bagian bawah layar, dipakai untuk
-// area CTA (qty stepper + total + tombol) di product_detail/cart/checkout.
+/// Crisp docked bottom action bar with top hairline and subtle upward shadow.
 class BottomCtaBar extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -10,7 +9,7 @@ class BottomCtaBar extends StatelessWidget {
   const BottomCtaBar({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.fromLTRB(16, 14, 16, 14),
+    this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 12),
   });
 
   @override
@@ -18,16 +17,10 @@ class BottomCtaBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppColors.radiusLg),
+        border: const Border(
+          top: BorderSide(color: AppColors.divider, width: 1),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 20,
-            offset: const Offset(0, -6),
-          ),
-        ],
+        boxShadow: AppColors.shadowBar,
       ),
       child: SafeArea(
         top: false,

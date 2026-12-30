@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
-import '../widgets/app_card.dart';
+import '../widgets/app_section.dart';
+import '../widgets/app_status_badge.dart';
 import '../widgets/gradient_hero_banner.dart';
 
-// Halaman "Fase Permintaan (AI)": simulasi fitur prediksi permintaan untuk
-// konsumen B2B (restoran/hotel) yang melakukan pre-order. Sistem AI (di sini
-// disimulasikan dengan data dummy) menganalisis tren pesanan untuk
-// memprediksi permintaan harian dan memberi rekomendasi kuota tangkapan
-// kepada nelayan mitra.
+/// Demand forecasting analytics prototype screen aligned to the BlueCatch
+/// design system (flat sections, crisp tabular metrics, disciplined chart).
 class AnalyticsScreen extends StatelessWidget {
   const AnalyticsScreen({super.key});
 
@@ -24,90 +22,93 @@ class AnalyticsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxValue = _demandData.map((e) => e.kg).reduce((a, b) => a > b ? a : b);
+    final maxValue =
+        _demandData.map((e) => e.kg).reduce((a, b) => a > b ? a : b);
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text(
-          'Prediksi Permintaan',
-          style: TextStyle(color: AppColors.textDark, fontSize: 16, fontWeight: FontWeight.w700),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textDark,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Prediksi Permintaan')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
         children: [
-          // ============ INTRO FITUR ============
-          const GradientHeroBanner(
-            icon: Icons.auto_awesome,
-            title: 'Fase Permintaan (AI)',
-            subtitle: 'Konsumen B2B (restoran/hotel) melakukan pre-order. Sistem AI '
-                'menganalisis tren pesanan untuk memprediksi permintaan harian dan '
-                'memberi rekomendasi kuota tangkapan pasti kepada nelayan mitra.',
+          const AppSection(
+            bottomBorder: true,
+            child: GradientHeroBanner(
+              icon: Icons.insights_rounded,
+              title: 'Fase Permintaan (AI)',
+              subtitle:
+                  'Simulasi prediksi permintaan B2B untuk membantu rekomendasi kuota tangkapan harian bagi nelayan mitra.',
+            ),
           ),
-          const SizedBox(height: 14),
 
-          // ============ RINGKASAN ANGKA ============
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.7,
-            children: const [
-              _StatTile(
-                icon: Icons.trending_up,
-                label: 'Prediksi Besok',
-                value: '335 kg',
-              ),
-              _StatTile(
-                icon: Icons.inventory_2_outlined,
-                label: 'Kuota Direkomendasikan',
-                value: '350 kg',
-              ),
-              _StatTile(
-                icon: Icons.query_stats,
-                label: 'Akurasi Model',
-                value: '92%',
-              ),
-              _StatTile(
-                icon: Icons.storefront_outlined,
-                label: 'Mitra B2B Pre-order',
-                value: '14 mitra',
-              ),
-            ],
+          const AppSectionGap(),
+
+          // Compact 2x2 KPI matrix with hairline dividers (BRImo dashboard feel)
+          AppSection(
+            topBorder: true,
+            bottomBorder: true,
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: _MetricCell(
+                        label: 'Prediksi Besok',
+                        value: '335 kg',
+                      ),
+                    ),
+                    Container(width: 1, height: 76, color: AppColors.divider),
+                    const Expanded(
+                      child: _MetricCell(
+                        label: 'Rekomendasi Kuota',
+                        value: '350 kg',
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 1, color: AppColors.divider),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: _MetricCell(
+                        label: 'Akurasi Model',
+                        value: '92%',
+                      ),
+                    ),
+                    Container(width: 1, height: 76, color: AppColors.divider),
+                    const Expanded(
+                      child: _MetricCell(
+                        label: 'Mitra B2B Aktif',
+                        value: '14 mitra',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
 
-          // ============ GRAFIK TREN PERMINTAAN ============
-          AppCard(
+          const AppSectionGap(),
+
+          // Trend bar chart
+          AppSection(
+            topBorder: true,
+            bottomBorder: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Tren Permintaan 7 Hari + Prediksi',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                        'Tren Permintaan 7 Hari',
+                        style: AppTextStyles.sectionTitle,
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.bg,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text(
-                        'Data dummy',
-                        style: TextStyle(fontSize: 10, color: AppColors.textGrey, fontWeight: FontWeight.w600),
-                      ),
+                    AppStatusBadge(
+                      label: 'Data Dummy',
+                      color: AppColors.textSecondary,
+                      backgroundColor: AppColors.surfaceSubtle,
                     ),
                   ],
                 ),
@@ -115,7 +116,14 @@ class AnalyticsScreen extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: _demandData
-                      .map((point) => Expanded(child: _DemandBarColumn(point: point, maxValue: maxValue)))
+                      .map(
+                        (point) => Expanded(
+                          child: _DemandBarColumn(
+                            point: point,
+                            maxValue: maxValue,
+                          ),
+                        ),
+                      )
                       .toList(),
                 ),
                 const SizedBox(height: 16),
@@ -123,21 +131,34 @@ class AnalyticsScreen extends StatelessWidget {
                   children: [
                     _legendDot(AppColors.primary),
                     const SizedBox(width: 6),
-                    const Text('Permintaan aktual', style: TextStyle(fontSize: 11.5, color: AppColors.textGrey)),
+                    const Text(
+                      'Aktual',
+                      style: AppTextStyles.caption,
+                    ),
                     const SizedBox(width: 16),
-                    _legendDot(AppColors.primaryLight, border: AppColors.primary),
+                    _legendDot(
+                      AppColors.primaryLight,
+                      border: AppColors.primary,
+                    ),
                     const SizedBox(width: 6),
-                    const Text('Prediksi AI', style: TextStyle(fontSize: 11.5, color: AppColors.textGrey)),
+                    const Text(
+                      'Prediksi AI',
+                      style: AppTextStyles.caption,
+                    ),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
 
-          // ============ INFORMASI PERIKANAN & KELAUTAN (gaya news feed) ============
-          const _InfoNewsSection(),
-          const SizedBox(height: 16),
+          const AppSectionGap(),
+
+          const AppSection(
+            topBorder: true,
+            bottomBorder: true,
+            child: _InfoNewsSection(),
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -150,7 +171,37 @@ class AnalyticsScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: border != null ? Border.all(color: border, width: 1.4) : null,
+        border: border != null ? Border.all(color: border, width: 1.5) : null,
+      ),
+    );
+  }
+}
+
+class _MetricCell extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _MetricCell({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: AppTextStyles.caption),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textDark,
+              fontFeatures: AppTextStyles.tabular,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -164,15 +215,13 @@ class _DemandPoint {
   const _DemandPoint(this.label, this.kg, {this.isPrediction = false});
 }
 
-// Satu batang di grafik tren permintaan. Tinggi batang dihitung relatif
-// terhadap nilai maksimum dalam data supaya proporsional.
 class _DemandBarColumn extends StatelessWidget {
   final _DemandPoint point;
   final double maxValue;
 
   const _DemandBarColumn({required this.point, required this.maxValue});
 
-  static const double _trackHeight = 110;
+  static const double _trackHeight = 112;
 
   @override
   Widget build(BuildContext context) {
@@ -184,10 +233,13 @@ class _DemandBarColumn extends StatelessWidget {
         SizedBox(
           height: 16,
           child: point.isPrediction
-              ? Center(
-                  child: Text(
-                    '${point.kg.toInt()}',
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+              ? Text(
+                  '${point.kg.toInt()}',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                    fontFeatures: AppTextStyles.tabular,
                   ),
                 )
               : null,
@@ -198,11 +250,17 @@ class _DemandBarColumn extends StatelessWidget {
             alignment: Alignment.bottomCenter,
             child: Container(
               height: barHeight,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
+              margin: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
-                color: point.isPrediction ? AppColors.primaryLight : AppColors.primary,
-                border: point.isPrediction ? Border.all(color: AppColors.primary, width: 1.4) : null,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                color: point.isPrediction
+                    ? AppColors.primaryLight
+                    : AppColors.primary,
+                border: point.isPrediction
+                    ? Border.all(color: AppColors.primary, width: 1.4)
+                    : null,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(4),
+                ),
               ),
             ),
           ),
@@ -212,56 +270,16 @@ class _DemandBarColumn extends StatelessWidget {
           point.label,
           style: TextStyle(
             fontSize: 10.5,
-            color: point.isPrediction ? AppColors.primaryDark : AppColors.textGrey,
-            fontWeight: point.isPrediction ? FontWeight.w800 : FontWeight.w500,
+            color:
+                point.isPrediction ? AppColors.primary : AppColors.textGrey,
+            fontWeight:
+                point.isPrediction ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ],
     );
   }
 }
-
-class _StatTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _StatTile({required this.icon, required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      radius: AppColors.radiusMd,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 16, color: AppColors.primary),
-          ),
-          const Spacer(),
-          Text(value,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-          const SizedBox(height: 2),
-          Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10.5, color: AppColors.textGrey)),
-        ],
-      ),
-    );
-  }
-}
-
-// ============ SEKSI "Info Perikanan & Kelautan" gaya news feed ============
-// Kontennya tetap statis/lokal (bukan berita sungguhan dari API), tapi
-// tata letaknya meniru pola news-feed: kartu unggulan besar di atas,
-// lalu daftar berita kecil dengan thumbnail + label sumber + kategori.
 
 class _InfoTopic {
   final IconData icon;
@@ -285,28 +303,28 @@ class _InfoNewsSection extends StatefulWidget {
       icon: Icons.calendar_month_outlined,
       title: 'Musim Tangkap Ikan',
       description:
-          'Musim angin dan arus laut memengaruhi hasil tangkapan nelayan sepanjang tahun. Memahami pola musiman membantu merencanakan stok lebih akurat.',
+          'Pola angin dan arus laut memengaruhi hasil tangkapan sepanjang tahun dan membantu perencanaan stok.',
       category: 'Cuaca',
     ),
     _InfoTopic(
       icon: Icons.eco_outlined,
       title: 'Perikanan Berkelanjutan',
       description:
-          'Menangkap ikan sesuai kuota dan ukuran matang tangkap membantu menjaga populasi laut tetap lestari untuk jangka panjang.',
+          'Menangkap sesuai kuota dan ukuran matang tangkap menjaga ekosistem laut tetap lestari.',
       category: 'Berkelanjutan',
     ),
     _InfoTopic(
       icon: Icons.water_outlined,
       title: 'Kondisi Perairan',
       description:
-          'Suhu dan salinitas air laut memengaruhi pola migrasi ikan — salah satu faktor yang turut dipelajari sistem prediksi permintaan.',
+          'Suhu dan salinitas laut memengaruhi pola migrasi ikan yang dipelajari sistem prediksi.',
       category: 'Cuaca',
     ),
     _InfoTopic(
       icon: Icons.verified_outlined,
       title: 'Tips Memilih Hasil Laut Segar',
       description:
-          'Perhatikan mata ikan yang jernih, insang berwarna merah cerah, dan aroma laut yang segar, bukan amis menyengat.',
+          'Perhatikan mata ikan yang jernih, insang merah cerah, dan aroma laut segar.',
       category: 'Tips',
     ),
   ];
@@ -322,20 +340,20 @@ class _InfoNewsSectionState extends State<_InfoNewsSection> {
 
   List<_InfoTopic> get _filtered => _selectedCategory == 'Semua'
       ? _InfoNewsSection._topics
-      : _InfoNewsSection._topics.where((t) => t.category == _selectedCategory).toList();
+      : _InfoNewsSection._topics
+          .where((t) => t.category == _selectedCategory)
+          .toList();
 
   @override
   Widget build(BuildContext context) {
     final filtered = _filtered;
-    final featured = filtered.isNotEmpty ? filtered.first : null;
-    final rest = filtered.length > 1 ? filtered.sublist(1) : <_InfoTopic>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'Info Perikanan & Kelautan',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark),
+          style: AppTextStyles.sectionTitle,
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -343,197 +361,97 @@ class _InfoNewsSectionState extends State<_InfoNewsSection> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _categories.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final category = _categories[index];
-              return _CategoryChip(
-                label: category,
-                selected: _selectedCategory == category,
+              final selected = _selectedCategory == category;
+              return InkWell(
                 onTap: () => setState(() => _selectedCategory = category),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
+                child: Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? AppColors.primaryLight
+                        : AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppColors.radiusPill),
+                    border: Border.all(
+                      color: selected ? AppColors.primary : AppColors.border,
+                    ),
+                  ),
+                  child: Text(
+                    category,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight:
+                          selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
               );
             },
           ),
         ),
-        const SizedBox(height: 12),
-        if (featured != null) _FeaturedNewsCard(topic: featured),
-        for (final topic in rest) ...[
-          const SizedBox(height: 10),
-          _NewsListItem(topic: topic),
-        ],
-      ],
-    );
-  }
-}
-
-class _CategoryChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _CategoryChip({required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? AppColors.primary : AppColors.border),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : AppColors.textGrey,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// Label "sumber" kecil (logo bulat + nama) dipakai konsisten di kartu
-// unggulan maupun daftar, meniru badge sumber berita pada referensi.
-class _SourceTag extends StatelessWidget {
-  final Color iconColor;
-  final Color iconBackground;
-
-  const _SourceTag({required this.iconColor, required this.iconBackground});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(color: iconBackground, shape: BoxShape.circle),
-          child: Icon(Icons.sailing, size: 10, color: iconColor),
-        ),
-        const SizedBox(width: 5),
-        const Text('BlueCatch Edukasi',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textDark)),
-      ],
-    );
-  }
-}
-
-class _FeaturedNewsCard extends StatelessWidget {
-  final _InfoTopic topic;
-
-  const _FeaturedNewsCard({required this.topic});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppColors.radiusLg),
-        boxShadow: AppColors.shadowCard,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 130,
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryDark],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Center(child: Icon(topic.icon, size: 44, color: Colors.white)),
-          ),
+        const SizedBox(height: 8),
+        for (int i = 0; i < filtered.length; i++) ...[
+          if (i > 0) const Divider(height: 1, color: AppColors.divider),
           Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(topic.title,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-                const SizedBox(height: 6),
-                Text(topic.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.textGrey, height: 1.4)),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const _SourceTag(iconColor: AppColors.primary, iconBackground: AppColors.primaryLight),
-                    const SizedBox(width: 6),
-                    const Text('•', style: TextStyle(color: AppColors.textGrey, fontSize: 11)),
-                    const SizedBox(width: 6),
-                    Text(topic.category, style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
-                  ],
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                  ),
+                  child: Icon(
+                    filtered[i].icon,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        filtered[i].title,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        filtered[i].description,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'BlueCatch Edukasi • ${filtered[i].category}',
+                        style: AppTextStyles.caption,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _NewsListItem extends StatelessWidget {
-  final _InfoTopic topic;
-
-  const _NewsListItem({required this.topic});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppColors.radiusMd),
-        boxShadow: AppColors.shadowCard,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryDark],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Icon(topic.icon, color: Colors.white, size: 26),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const _SourceTag(iconColor: AppColors.primary, iconBackground: AppColors.primaryLight),
-                const SizedBox(height: 5),
-                Text(topic.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textDark)),
-                const SizedBox(height: 4),
-                Text(topic.category, style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
-              ],
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

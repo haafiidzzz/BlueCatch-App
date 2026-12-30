@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../models/cart_item.dart';
+import '../widgets/app_state_view.dart';
+import '../widgets/app_status_badge.dart';
 import '../widgets/bottom_cta_bar.dart';
 
-// Halaman keranjang belanja.
-// StatefulWidget karena qty tiap item bisa diubah, item bisa dihapus,
-// dan sekarang tiap item juga bisa dicentang/di-uncheck untuk menentukan
-// mana yang mau dibawa ke checkout.
+/// Shopping cart screen with selection, live subtotal calculation, and
+/// quantity steppers. Fixes prior interpolation bug for item quantities.
 class CartScreen extends StatefulWidget {
   final List<CartItem> cartItems;
   final Function(int index) onRemove;
@@ -26,7 +26,6 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  // Index item yang lagi dicentang. Default semua tercentang.
   late Set<int> _selected;
 
   @override
@@ -36,7 +35,8 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   bool get _allSelected =>
-      widget.cartItems.isNotEmpty && _selected.length == widget.cartItems.length;
+      widget.cartItems.isNotEmpty &&
+      _selected.length == widget.cartItems.length;
 
   double get _selectedTotal {
     double total = 0;
@@ -72,8 +72,10 @@ class _CartScreenState extends State<CartScreen> {
         if (i < widget.cartItems.length) widget.cartItems[i],
     ];
     if (selectedItems.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pilih minimal 1 produk untuk checkout')),
+      showAppSnackBar(
+        context,
+        'Pilih minimal 1 produk untuk checkout',
+        isError: true,
       );
       return;
     }
@@ -82,129 +84,151 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final selectedCount = _selected.length;
+
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        title: const Text(
-          'Keranjang Saya',
-          style: TextStyle(
-            color: AppColors.textDark,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
+        title: Text(
+          widget.cartItems.isEmpty
+              ? 'Keranjang'
+              : 'Keranjang (${widget.cartItems.length})',
         ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textDark,
-        elevation: 0,
+        centerTitle: false,
       ),
       body: widget.cartItems.isEmpty
-          // Tampilan jika keranjang kosong
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryLight,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.shopping_cart_outlined,
-                        size: 48, color: AppColors.primary),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text('Keranjang masih kosong',
-                      style: TextStyle(
-                          color: AppColors.textGrey,
-                          fontWeight: FontWeight.w600)),
-                ],
-              ),
+          ? AppStateView(
+              icon: Icons.shopping_cart_outlined,
+              title: 'Keranjang masih kosong',
+              message: 'Jelajahi hasil laut segar dan tambahkan ke keranjangmu.',
+              actionLabel: 'Mulai Belanja',
+              onAction: () => Navigator.pop(context),
             )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: widget.cartItems.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final item = widget.cartItems[index];
-                final isSelected = _selected.contains(index);
-                return _CartItemCard(
-                  item: item,
-                  isSelected: isSelected,
-                  onSelectedChanged: (value) => _toggleItem(index, value),
-                  onDecrement: () {
-                    if (item.quantityKg > 0.5) {
-                      widget.onUpdateQty(index, item.quantityKg - 0.5);
-                    }
-                  },
-                  onIncrement: () => widget.onUpdateQty(index, item.quantityKg + 0.5),
-                  onRemove: () => widget.onRemove(index),
-                );
-              },
+          : Column(
+              children: [
+                // Top Select All bar (Tokopedia style)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border(
+                      bottom: BorderSide(color: AppColors.divider),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: _allSelected,
+                        onChanged: _toggleSelectAll,
+                      ),
+                      const Text(
+                        'Pilih Semua',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Text(
+                          '$selectedCount dipilih',
+                          style: AppTextStyles.caption,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: Container(
+                    color: AppColors.surface,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      itemCount: widget.cartItems.length,
+                      separatorBuilder: (_, _) => const Divider(
+                        height: 1,
+                        indent: 16,
+                        endIndent: 16,
+                        color: AppColors.divider,
+                      ),
+                      itemBuilder: (context, index) {
+                        final item = widget.cartItems[index];
+                        final isSelected = _selected.contains(index);
+                        return _CartItemRow(
+                          item: item,
+                          isSelected: isSelected,
+                          onSelectedChanged: (value) =>
+                              _toggleItem(index, value),
+                          onDecrement: () {
+                            if (item.quantityKg > 0.5) {
+                              widget.onUpdateQty(index, item.quantityKg - 0.5);
+                            }
+                          },
+                          onIncrement: () {
+                            if (item.quantityKg + 0.5 <= item.product.stockKg) {
+                              widget.onUpdateQty(index, item.quantityKg + 0.5);
+                            }
+                          },
+                          onRemove: () => widget.onRemove(index),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
-
-      // Ringkasan total & tombol checkout
       bottomNavigationBar: widget.cartItems.isEmpty
           ? null
           : BottomCtaBar(
-              padding: const EdgeInsets.fromLTRB(16, 12, 20, 16),
               child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Checkbox(
-                      value: _allSelected,
-                      activeColor: AppColors.primary,
-                      onChanged: _toggleSelectAll,
-                    ),
-                    const Text('Select All',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.textDark, fontWeight: FontWeight.w600)),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const Text('Total',
-                              style: TextStyle(color: AppColors.textGrey, fontSize: 11)),
-                          const SizedBox(height: 2),
-                          Text(
-                            formatRupiah(_selectedTotal),
-                            style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textDark),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      height: 46,
-                      child: ElevatedButton(
-                        onPressed: _handleCheckout,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryDark,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 22),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppColors.radiusPill),
-                          ),
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Total Harga',
+                          style: AppTextStyles.caption,
                         ),
-                        child: const Text('Checkout',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text(
+                          selectedCount == 0
+                              ? 'Rp0'
+                              : formatRupiah(_selectedTotal),
+                          style: AppTextStyles.priceMd,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: selectedCount == 0 ? null : _handleCheckout,
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                      ),
+                      child: Text(
+                        selectedCount > 0
+                            ? 'Beli ($selectedCount)'
+                            : 'Beli',
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
             ),
     );
   }
 }
 
-// Satu kartu produk di keranjang: checkbox + gambar di baris atas,
-// lalu wishlist + stepper qty di baris bawah — sesuai tata letak yang
-// diminta (checkbox kiri atas, gambar kanan atas, aksi di bawah).
-class _CartItemCard extends StatefulWidget {
+class _CartItemRow extends StatelessWidget {
   final CartItem item;
   final bool isSelected;
   final ValueChanged<bool?> onSelectedChanged;
@@ -212,7 +236,7 @@ class _CartItemCard extends StatefulWidget {
   final VoidCallback onIncrement;
   final VoidCallback onRemove;
 
-  const _CartItemCard({
+  const _CartItemRow({
     required this.item,
     required this.isSelected,
     required this.onSelectedChanged,
@@ -222,142 +246,126 @@ class _CartItemCard extends StatefulWidget {
   });
 
   @override
-  State<_CartItemCard> createState() => _CartItemCardState();
-}
-
-class _CartItemCardState extends State<_CartItemCard> {
-  bool _isFavorite = false; // status wishlist, hanya tampilan lokal
-
-  @override
   Widget build(BuildContext context) {
-    final product = widget.item.product;
+    final product = item.product;
 
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppColors.radiusMd),
-        boxShadow: widget.isSelected ? AppColors.shadowFloating : AppColors.shadowCard,
-        border: widget.isSelected ? Border.all(color: AppColors.primary, width: 1.4) : null,
-      ),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 14, 16, 14),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Transform.translate(
-                offset: const Offset(-6, -6),
-                child: Checkbox(
-                  value: widget.isSelected,
-                  activeColor: AppColors.primary,
-                  onChanged: widget.onSelectedChanged,
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        product.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 12.5, color: AppColors.textGrey),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Text(
-                            formatRupiah(product.finalPrice),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w800, fontSize: 14.5, color: AppColors.textDark),
-                          ),
-                          if (product.hasDiscount) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppColors.danger.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                '${product.discountPercent!.toInt()}% off',
-                                style: const TextStyle(
-                                    color: AppColors.danger, fontSize: 10, fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (product.hasDiscount) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          formatRupiah(product.price),
-                          style: TextStyle(
-                            color: AppColors.textGrey,
-                            fontSize: 11,
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: Colors.grey.shade400,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  product.imageUrl,
-                  width: 64,
-                  height: 64,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    width: 64,
-                    height: 64,
-                    color: AppColors.primaryLight,
-                    child: const Icon(Icons.set_meal, color: AppColors.primary),
-                  ),
-                ),
-              ),
-            ],
+          Checkbox(
+            value: isSelected,
+            onChanged: onSelectedChanged,
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              InkWell(
-                onTap: () => setState(() => _isFavorite = !_isFavorite),
-                borderRadius: BorderRadius.circular(20),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    _isFavorite ? Icons.favorite : Icons.favorite_border,
-                    size: 19,
-                    color: _isFavorite ? AppColors.danger : AppColors.textGrey,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppColors.radiusSm),
+            child: Image.network(
+              product.imageUrl,
+              width: 72,
+              height: 72,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(
+                width: 72,
+                height: 72,
+                color: AppColors.primaryLight,
+                child: const Icon(
+                  Icons.set_meal_outlined,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    color: AppColors.textDark,
+                    height: 1.3,
                   ),
                 ),
-              ),
-              InkWell(
-                onTap: widget.onRemove,
-                borderRadius: BorderRadius.circular(20),
-                child: const Padding(
-                  padding: EdgeInsets.all(4),
-                  child: Icon(Icons.delete_outline, size: 19, color: AppColors.textGrey),
+                if (product.store != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    product.store!.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption,
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Text(
+                      formatRupiah(product.finalPrice),
+                      style: AppTextStyles.priceSm,
+                    ),
+                    const Text(
+                      '/kg',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                    if (product.hasDiscount) ...[
+                      const SizedBox(width: 6),
+                      AppStatusBadge(
+                        label: '-${product.discountPercent!.toInt()}%',
+                        color: AppColors.danger,
+                        backgroundColor: AppColors.dangerLight,
+                      ),
+                    ],
+                  ],
                 ),
-              ),
-              const Spacer(),
-              _MiniQtyButton(icon: Icons.remove, onTap: widget.onDecrement),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text('${widget.item.quantityKg}',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-              ),
-              _MiniQtyButton(icon: Icons.add, onTap: widget.onIncrement),
-            ],
+                if (product.hasDiscount) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    formatRupiah(product.price),
+                    style: const TextStyle(
+                      color: AppColors.textGrey,
+                      fontSize: 11,
+                      decoration: TextDecoration.lineThrough,
+                      decorationColor: AppColors.textGrey,
+                      fontFeatures: AppTextStyles.tabular,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    InkWell(
+                      onTap: onRemove,
+                      borderRadius: BorderRadius.circular(AppColors.radiusSm),
+                      child: const Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 19,
+                          color: AppColors.textGrey,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    _MiniQtyStepper(
+                      qtyText: '${formatKg(item.quantityKg)} kg',
+                      canDecrement: item.quantityKg > 0.5,
+                      canIncrement: item.quantityKg + 0.5 <= product.stockKg,
+                      onDecrement: onDecrement,
+                      onIncrement: onIncrement,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -365,26 +373,63 @@ class _CartItemCardState extends State<_CartItemCard> {
   }
 }
 
-// Tombol kecil bulat untuk qty di dalam cart item
-class _MiniQtyButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
+class _MiniQtyStepper extends StatelessWidget {
+  final String qtyText;
+  final bool canDecrement;
+  final bool canIncrement;
+  final VoidCallback onDecrement;
+  final VoidCallback onIncrement;
 
-  const _MiniQtyButton({required this.icon, required this.onTap});
+  const _MiniQtyStepper({
+    required this.qtyText,
+    required this.canDecrement,
+    required this.canIncrement,
+    required this.onDecrement,
+    required this.onIncrement,
+  });
 
   @override
   Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppColors.radiusSm),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _stepBtn(Icons.remove_rounded, canDecrement ? onDecrement : null),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              qtyText,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: AppColors.textDark,
+                fontFeatures: AppTextStyles.tabular,
+              ),
+            ),
+          ),
+          _stepBtn(Icons.add_rounded, canIncrement ? onIncrement : null),
+        ],
+      ),
+    );
+  }
+
+  Widget _stepBtn(IconData icon, VoidCallback? onTap) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: 26,
-        height: 26,
-        decoration: BoxDecoration(
-          color: AppColors.primaryLight,
-          borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppColors.radiusSm),
+      child: SizedBox(
+        width: 28,
+        height: 28,
+        child: Icon(
+          icon,
+          size: 16,
+          color: onTap != null ? AppColors.primary : AppColors.textDisabled,
         ),
-        child: Icon(icon, color: AppColors.primaryDark, size: 14),
       ),
     );
   }

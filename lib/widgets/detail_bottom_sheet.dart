@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 
-// Bottom sheet rounded-top standar (drag handle + chrome) dipakai bareng
-// oleh order_history_screen & announcements_screen untuk detail item.
+/// Standardized bottom sheet with drag handle, clean white surface, and
+/// safe bottom padding.
 Future<T?> showAppDetailSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -16,23 +16,30 @@ Future<T?> showAppDetailSheet<T>(
       return Container(
         decoration: const BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppColors.radiusLg)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppColors.radiusLg),
+          ),
         ),
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              10,
+              20,
+              MediaQuery.of(context).viewInsets.bottom + 20,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Center(
                   child: Container(
-                    width: 40,
+                    width: 36,
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: AppColors.border,
+                      color: AppColors.borderStrong,
                       borderRadius: BorderRadius.circular(AppColors.radiusPill),
                     ),
                   ),

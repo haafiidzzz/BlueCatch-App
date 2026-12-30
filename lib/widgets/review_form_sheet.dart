@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../models/review.dart';
 
-// Form (bottom sheet) untuk menulis ulasan baru pada sebuah produk.
+/// Bottom sheet form for submitting a new product review (demo in-memory).
 class ReviewFormSheet extends StatefulWidget {
   final String productId;
   final Function(Review review) onSubmit;
@@ -21,6 +21,16 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
   final _nameController = TextEditingController();
   final _commentController = TextEditingController();
   double _rating = 5;
+  String? _error;
+
+  static const _ratingLabels = [
+    '',
+    'Sangat Kurang',
+    'Kurang',
+    'Cukup',
+    'Baik',
+    'Sangat Baik',
+  ];
 
   @override
   void dispose() {
@@ -30,19 +40,19 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
   }
 
   void _submit() {
-    if (_nameController.text.trim().isEmpty || _commentController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nama dan ulasan wajib diisi')),
-      );
+    final name = _nameController.text.trim();
+    final comment = _commentController.text.trim();
+    if (name.isEmpty || comment.isEmpty) {
+      setState(() => _error = 'Nama dan ulasan wajib diisi');
       return;
     }
 
     final review = Review(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       productId: widget.productId,
-      userName: _nameController.text.trim(),
+      userName: name,
       rating: _rating,
-      comment: _commentController.text.trim(),
+      comment: comment,
       date: DateTime.now(),
     );
 
@@ -56,7 +66,7 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
-        top: 20,
+        top: 12,
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
       child: Column(
@@ -65,64 +75,101 @@ class _ReviewFormSheetState extends State<ReviewFormSheet> {
         children: [
           Center(
             child: Container(
-              width: 40,
+              width: 36,
               height: 4,
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: AppColors.borderStrong,
                 borderRadius: BorderRadius.circular(AppColors.radiusPill),
               ),
             ),
           ),
-          const Text('Tulis Ulasan',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textDark)),
-          const SizedBox(height: 16),
-          const Text('Rating',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textDark)),
-          const SizedBox(height: 6),
-          Row(
-            children: List.generate(5, (index) {
-              final starValue = index + 1;
-              return IconButton(
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                icon: Icon(
-                  starValue <= _rating ? Icons.star : Icons.star_border,
-                  color: AppColors.amber,
-                  size: 28,
-                ),
-                onPressed: () => setState(() => _rating = starValue.toDouble()),
-              );
-            }),
+          const Text(
+            'Tulis Ulasan',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textDark,
+            ),
           ),
+          const SizedBox(height: 4),
+          const Text(
+            'Bagikan pengalamanmu tentang kesegaran dan kualitas produk.',
+            style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              ...List.generate(5, (index) {
+                final starValue = index + 1;
+                return IconButton(
+                  padding: const EdgeInsets.only(right: 6),
+                  constraints: const BoxConstraints(),
+                  icon: Icon(
+                    starValue <= _rating
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: AppColors.amber,
+                    size: 30,
+                  ),
+                  onPressed: () =>
+                      setState(() => _rating = starValue.toDouble()),
+                );
+              }),
+              const SizedBox(width: 6),
+              Text(
+                _ratingLabels[_rating.toInt()],
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.danger,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           TextField(
             controller: _nameController,
-            decoration: const InputDecoration(labelText: 'Nama'),
+            textInputAction: TextInputAction.next,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: const InputDecoration(
+              labelText: 'Nama',
+              hintText: 'Masukkan nama kamu',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _commentController,
             maxLines: 3,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
             decoration: const InputDecoration(
               labelText: 'Ulasan kamu',
-              hintText: 'Bagaimana kualitas produknya?',
+              hintText: 'Bagaimana kualitas dan kesegaran produknya?',
+              alignLabelWithHint: true,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
             height: 48,
             child: ElevatedButton(
               onPressed: _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryDark,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppColors.radiusPill),
-                ),
-              ),
-              child: const Text('Kirim Ulasan', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: const Text('Kirim Ulasan'),
             ),
           ),
         ],

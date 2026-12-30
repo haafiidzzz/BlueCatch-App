@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../models/address.dart';
 import '../services/address_service.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_state_view.dart';
+import '../widgets/app_status_badge.dart';
 import 'address_form_screen.dart';
 
-// Halaman daftar alamat tersimpan milik user.
-// Punya 2 mode:
-// - Mode kelola (default): dari menu Profil, bisa tambah/edit/hapus/set utama.
-// - Mode pilih (selectMode: true): dari Checkout, tap alamat langsung
-//   mengembalikan Address yang dipilih ke halaman sebelumnya.
+/// Saved addresses screen supporting both management and checkout selection.
 class AddressListScreen extends StatefulWidget {
   final bool selectMode;
 
@@ -21,6 +20,7 @@ class AddressListScreen extends StatefulWidget {
 class _AddressListScreenState extends State<AddressListScreen> {
   List<Address> _addresses = [];
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -29,7 +29,10 @@ class _AddressListScreenState extends State<AddressListScreen> {
   }
 
   Future<void> _loadAddresses() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       final addresses = await AddressService.fetchMyAddresses();
       if (!mounted) return;
@@ -37,19 +40,21 @@ class _AddressListScreenState extends State<AddressListScreen> {
         _addresses = addresses;
         _isLoading = false;
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal memuat alamat')),
-      );
+      setState(() {
+        _errorMessage = 'Gagal memuat daftar alamat.';
+        _isLoading = false;
+      });
     }
   }
 
   Future<void> _openForm({Address? existing}) async {
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (context) => AddressFormScreen(existing: existing)),
+      MaterialPageRoute(
+        builder: (context) => AddressFormScreen(existing: existing),
+      ),
     );
     if (result == true) _loadAddresses();
   }
@@ -58,14 +63,17 @@ class _AddressListScreenState extends State<AddressListScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Hapus Alamat?'),
-        content: Text('Alamat "${address.label}" akan dihapus permanen.'),
+        content: Text('Alamat "${address.label}" akan dihapus secara permanen.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hapus', style: TextStyle(color: AppColors.danger)),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Hapus'),
           ),
         ],
       ),
@@ -75,23 +83,33 @@ class _AddressListScreenState extends State<AddressListScreen> {
 
     try {
       await AddressService.deleteAddress(address.id);
+      if (mounted) {
+        showAppSnackBar(context, 'Alamat dihapus', isSuccess: true);
+      }
       _loadAddresses();
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menghapus alamat')),
-      );
+      showAppSnackBar(context, 'Gagal menghapus alamat', isError: true);
     }
   }
 
   Future<void> _handleSetDefault(Address address) async {
     try {
       await AddressService.setDefault(address.id);
+      if (mounted) {
+        showAppSnackBar(
+          context,
+          'Alamat utama diperbarui',
+          isSuccess: true,
+        );
+      }
       _loadAddresses();
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menjadikan alamat utama')),
+      showAppSnackBar(
+        context,
+        'Gagal menjadikan alamat utama',
+        isError: true,
       );
     }
   }
@@ -102,60 +120,64 @@ class _AddressListScreenState extends State<AddressListScreen> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: Text(
-          widget.selectMode ? 'Pilih Alamat Pengiriman' : 'Alamat Tersimpan',
-          style: const TextStyle(color: AppColors.textDark, fontSize: 16, fontWeight: FontWeight.w700),
+          widget.selectMode ? 'Pilih Alamat' : 'Alamat Tersimpan',
         ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textDark,
-        elevation: 0,
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
-          : _addresses.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: const BoxDecoration(color: AppColors.primaryLight, shape: BoxShape.circle),
-                          child: const Icon(Icons.location_off_outlined, size: 40, color: AppColors.primary),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text('Belum ada alamat tersimpan',
-                            style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                  ),
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            )
+          : _errorMessage != null
+              ? AppStateView.error(
+                  title: _errorMessage!,
+                  onAction: _loadAddresses,
                 )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-                  itemCount: _addresses.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final address = _addresses[index];
-                    return _AddressCard(
-                      address: address,
-                      selectMode: widget.selectMode,
-                      onTap: widget.selectMode
-                          ? () => Navigator.pop(context, address)
-                          : () => _openForm(existing: address),
-                      onDelete: () => _handleDelete(address),
-                      onSetDefault: () => _handleSetDefault(address),
-                    );
-                  },
-                ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        backgroundColor: AppColors.primaryDark,
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah Alamat', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
+              : _addresses.isEmpty
+                  ? AppStateView(
+                      icon: Icons.location_off_outlined,
+                      title: 'Belum ada alamat tersimpan',
+                      message:
+                          'Tambahkan alamat pengiriman agar proses checkout lebih cepat.',
+                      actionLabel: 'Tambah Alamat',
+                      onAction: () => _openForm(),
+                    )
+                  : RefreshIndicator(
+                      color: AppColors.primary,
+                      onRefresh: _loadAddresses,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
+                        itemCount: _addresses.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final address = _addresses[index];
+                          return _AddressCard(
+                            address: address,
+                            selectMode: widget.selectMode,
+                            onTap: widget.selectMode
+                                ? () => Navigator.pop(context, address)
+                                : () => _openForm(existing: address),
+                            onDelete: () => _handleDelete(address),
+                            onSetDefault: () => _handleSetDefault(address),
+                          );
+                        },
+                      ),
+                    ),
+      floatingActionButton: _addresses.isEmpty && !_isLoading
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _openForm(),
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppColors.radiusMd),
+              ),
+              icon: const Icon(Icons.add_rounded, size: 20),
+              label: const Text(
+                'Tambah Alamat',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+              ),
+            ),
     );
   }
 }
@@ -177,72 +199,100 @@ class _AddressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(AppColors.radiusMd),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppColors.radiusMd),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppColors.radiusMd),
-            boxShadow: address.isDefault ? AppColors.shadowFloating : AppColors.shadowCard,
-            border: address.isDefault ? Border.all(color: AppColors.primary, width: 1.4) : null,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      borderColor: address.isDefault ? AppColors.primary : AppColors.border,
+      color: address.isDefault
+          ? AppColors.primaryLight.withValues(alpha: 0.4)
+          : AppColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(6),
+              AppStatusBadge(
+                label: address.label,
+                color: AppColors.primary,
+                backgroundColor: AppColors.primaryLight,
+              ),
+              if (address.isDefault) ...[
+                const SizedBox(width: 6),
+                const AppStatusBadge(
+                  label: 'Utama',
+                  icon: Icons.check_circle_rounded,
+                  color: AppColors.success,
+                  backgroundColor: AppColors.successLight,
+                ),
+              ],
+              const Spacer(),
+              if (!selectMode)
+                SizedBox(
+                  height: 28,
+                  width: 28,
+                  child: PopupMenuButton<String>(
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      Icons.more_vert_rounded,
+                      size: 18,
+                      color: AppColors.textGrey,
                     ),
-                    child: Text(
-                      address.label,
-                      style: const TextStyle(
-                          color: AppColors.primaryDark, fontSize: 11, fontWeight: FontWeight.w600),
-                    ),
+                    onSelected: (value) {
+                      if (value == 'default') onSetDefault();
+                      if (value == 'delete') onDelete();
+                    },
+                    itemBuilder: (context) => [
+                      if (!address.isDefault)
+                        const PopupMenuItem(
+                          value: 'default',
+                          child: Text('Jadikan Alamat Utama'),
+                        ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text(
+                          'Hapus',
+                          style: TextStyle(color: AppColors.danger),
+                        ),
+                      ),
+                    ],
                   ),
-                  if (address.isDefault) ...[
-                    const SizedBox(width: 6),
-                    const Icon(Icons.check_circle, color: AppColors.primary, size: 14),
-                    const SizedBox(width: 2),
-                    const Text('Utama',
-                        style: TextStyle(color: AppColors.primary, fontSize: 11, fontWeight: FontWeight.w600)),
-                  ],
-                  const Spacer(),
-                  if (!selectMode)
-                    PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert, size: 18, color: AppColors.textGrey),
-                      onSelected: (value) {
-                        if (value == 'default') onSetDefault();
-                        if (value == 'delete') onDelete();
-                      },
-                      itemBuilder: (context) => [
-                        if (!address.isDefault)
-                          const PopupMenuItem(value: 'default', child: Text('Jadikan Alamat Utama')),
-                        const PopupMenuItem(value: 'delete', child: Text('Hapus')),
-                      ],
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${address.recipientName} • ${address.phone}',
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.textDark),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                address.shortSummary,
-                style: const TextStyle(color: AppColors.textGrey, fontSize: 12.5, height: 1.4),
-              ),
+                )
+              else
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppColors.textGrey,
+                ),
             ],
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(
+            address.recipientName,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 13.5,
+              color: AppColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            address.phone,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: AppColors.textSecondary,
+              fontFeatures: AppTextStyles.tabular,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            address.shortSummary,
+            style: const TextStyle(
+              color: AppColors.textGrey,
+              fontSize: 12.5,
+              height: 1.45,
+            ),
+          ),
+        ],
       ),
     );
   }

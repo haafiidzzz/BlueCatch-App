@@ -14,6 +14,18 @@ Jalankan dengan:
 flutter run --dart-define-from-file=env.json
 ```
 
+## Reset password
+
+Fitur reset password memakai deep link berikut:
+
+```
+com.example.projekappsatu://reset-password
+```
+
+Tambahkan URL tersebut ke daftar **Redirect URLs** di Supabase Dashboard
+(Authentication > URL Configuration). Email reset akan membuka kembali aplikasi;
+pengguna kemudian dapat membuat password baru di halaman reset.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

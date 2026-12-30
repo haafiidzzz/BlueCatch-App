@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 
-// Gambar hero edge-to-edge dengan tombol ikon bulat mengambang (back,
-// favorite, dll) langsung di atas gambar, plus scrim gradient opsional di
-// bagian bawah supaya konten yang di-overlay (badge/teks) tetap terbaca.
-// Dipakai di product_detail_screen & store_screen.
+/// Clean edge-to-edge hero image with subtle floating navigation controls.
 class HeroImageWithControls extends StatelessWidget {
   final String imageUrl;
   final double height;
   final VoidCallback? onBack;
-  final bool isFavorite;
-  final ValueChanged<bool>? onFavoriteToggle;
-  final Widget? topLeftBadges;
+  final Widget? topRightAction;
   final Widget? bottomOverlay;
   final IconData placeholderIcon;
 
@@ -20,11 +15,9 @@ class HeroImageWithControls extends StatelessWidget {
     required this.imageUrl,
     this.height = 300,
     this.onBack,
-    this.isFavorite = false,
-    this.onFavoriteToggle,
-    this.topLeftBadges,
+    this.topRightAction,
     this.bottomOverlay,
-    this.placeholderIcon = Icons.set_meal,
+    this.placeholderIcon = Icons.set_meal_outlined,
   });
 
   @override
@@ -38,9 +31,44 @@ class HeroImageWithControls extends StatelessWidget {
           Image.network(
             imageUrl,
             fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
+            loadingBuilder: (context, child, progress) {
+              if (progress == null) return child;
+              return Container(
+                color: AppColors.surfaceSubtle,
+                child: const Center(
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.primary,
+                  ),
+                ),
+              );
+            },
+            errorBuilder: (_, _, _) => Container(
               color: AppColors.primaryLight,
-              child: Icon(placeholderIcon, size: 80, color: AppColors.primary),
+              child: Icon(
+                placeholderIcon,
+                size: 68,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+          // Subtle top scrim for icon legibility
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 88,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.28),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
             ),
           ),
           if (bottomOverlay != null)
@@ -49,12 +77,15 @@ class HeroImageWithControls extends StatelessWidget {
               right: 0,
               bottom: 0,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Colors.black.withOpacity(0.55)],
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.45),
+                    ],
                   ),
                 ),
                 child: bottomOverlay,
@@ -63,23 +94,18 @@ class HeroImageWithControls extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (onBack != null)
-                    _CircleIconButton(icon: Icons.arrow_back, onTap: onBack!),
-                  if (topLeftBadges != null) ...[
-                    const SizedBox(width: 10),
-                    Expanded(child: topLeftBadges!),
-                  ] else
-                    const Spacer(),
-                  if (onFavoriteToggle != null)
-                    _CircleIconButton(
-                      icon: isFavorite ? Icons.favorite : Icons.favorite_border,
-                      iconColor: isFavorite ? AppColors.danger : AppColors.textDark,
-                      onTap: () => onFavoriteToggle!(!isFavorite),
+                    _TranslucentIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: 'Kembali',
+                      onTap: onBack!,
                     ),
+                  const Spacer(),
+                  ?topRightAction,
                 ],
               ),
             ),
@@ -90,32 +116,38 @@ class HeroImageWithControls extends StatelessWidget {
   }
 }
 
-class _CircleIconButton extends StatelessWidget {
+class _TranslucentIconButton extends StatelessWidget {
   final IconData icon;
+  final String tooltip;
   final VoidCallback onTap;
-  final Color iconColor;
 
-  const _CircleIconButton({
+  const _TranslucentIconButton({
     required this.icon,
+    required this.tooltip,
     required this.onTap,
-    this.iconColor = AppColors.textDark,
   });
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Colors.white.withValues(alpha: 0.92),
       shape: const CircleBorder(),
       elevation: 0,
       child: InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
-        child: Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: AppColors.shadowFloating),
-          child: Icon(icon, size: 20, color: iconColor),
+        child: Tooltip(
+          message: tooltip,
+          child: Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: AppColors.shadowFloating,
+            ),
+            child: Icon(icon, size: 20, color: AppColors.textDark),
+          ),
         ),
       ),
     );

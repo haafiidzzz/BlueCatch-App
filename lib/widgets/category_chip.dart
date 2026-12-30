@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 
-// Kategori berbentuk ikon bulat + label di bawahnya.
-// Ikon dipilih otomatis dari nama kategori; kategori baru pakai ikon default.
+/// Crisp category tile for the home screen category grid.
+/// Unselected: soft tinted surface with subtle border and ocean-blue icon.
+/// Selected: authoritative primary fill with white icon.
 class CategoryChip extends StatelessWidget {
   final String label;
   final bool isSelected;
@@ -15,71 +16,70 @@ class CategoryChip extends StatelessWidget {
     required this.onTap,
   });
 
-  // Mapping nama kategori -> emoji ikon.
-  String get _emoji {
+  IconData get _icon {
     final key = label.toLowerCase();
-    if (key == 'semua') return '🛒';
-    if (key.contains('ikan')) return '🐟';
-    if (key.contains('udang')) return '🦐';
-    if (key.contains('cumi')) return '🦑';
-    if (key.contains('kepiting')) return '🦀';
-    if (key.contains('kerang')) return '🐚';
-    if (key.contains('lobster')) return '🦞';
-    if (key.contains('gurita')) return '🐙';
-    if (key.contains('rumput')) return '🌿';
-    if (key.contains('bahan jadi')) return '🍱';
-    return '🐠'; // default untuk kategori lain
+    if (key == 'semua') return Icons.grid_view_rounded;
+    if (key.contains('ikan')) return Icons.phishing_rounded;
+    if (key.contains('udang')) return Icons.set_meal_rounded;
+    if (key.contains('cumi')) return Icons.water_drop_rounded;
+    if (key.contains('kepiting')) return Icons.cruelty_free_rounded;
+    if (key.contains('kerang')) return Icons.sailing_rounded;
+    if (key.contains('lobster')) return Icons.cruelty_free_rounded;
+    if (key.contains('gurita')) return Icons.water_rounded;
+    if (key.contains('rumput')) return Icons.grass_rounded;
+    if (key.contains('bahan jadi')) return Icons.inventory_2_rounded;
+    return Icons.category_rounded;
   }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
-      // FittedBox membungkus seluruh konten supaya kalau ada kelebihan
-      // tinggi sedikit (misal karena pembulatan ukuran grid cell), kontennya
-      // otomatis di-scale down dikit alih-alih memicu overflow warning.
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Kotak ikon berbentuk persegi ukuran tetap
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary : Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isSelected ? AppColors.primary : AppColors.border,
-                ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.35),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ]
-                    : AppColors.shadowCard,
+      borderRadius: BorderRadius.circular(AppColors.radiusMd),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.primary : AppColors.primaryLight,
+              borderRadius: BorderRadius.circular(AppColors.radiusMd),
+              border: Border.all(
+                color: isSelected ? AppColors.primary : AppColors.primaryBorder,
+                width: 1,
               ),
-              alignment: Alignment.center,
-              child: Text(_emoji, style: const TextStyle(fontSize: 30)),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.22),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: isSelected ? AppColors.primaryDark : AppColors.textDark,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-              ),
+            alignment: Alignment.center,
+            child: Icon(
+              _icon,
+              size: 24,
+              color: isSelected ? Colors.white : AppColors.primary,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: isSelected ? AppColors.primary : AppColors.textSecondary,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

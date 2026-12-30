@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../models/address.dart';
 import '../services/address_service.dart';
+import '../widgets/app_section.dart';
 
-// Form untuk menambah atau mengedit alamat pengiriman.
+/// Form screen for adding or editing a delivery address.
 class AddressFormScreen extends StatefulWidget {
   final Address? existing;
 
@@ -30,9 +31,11 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     super.initState();
     final existing = widget.existing;
     _labelController = TextEditingController(text: existing?.label ?? '');
-    _recipientController = TextEditingController(text: existing?.recipientName ?? '');
+    _recipientController =
+        TextEditingController(text: existing?.recipientName ?? '');
     _phoneController = TextEditingController(text: existing?.phone ?? '');
-    _addressController = TextEditingController(text: existing?.fullAddress ?? '');
+    _addressController =
+        TextEditingController(text: existing?.fullAddress ?? '');
     _cityController = TextEditingController(text: existing?.city ?? '');
     _isDefault = existing?.isDefault ?? false;
   }
@@ -75,19 +78,22 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
       }
 
       if (!mounted) return;
+      showAppSnackBar(
+        context,
+        _isEditing ? 'Alamat diperbarui' : 'Alamat ditambahkan',
+        isSuccess: true,
+      );
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyimpan alamat: $e')),
+      showAppSnackBar(
+        context,
+        'Gagal menyimpan alamat: $e',
+        isError: true,
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
-  }
-
-  InputDecoration _fieldDecoration(String label) {
-    return InputDecoration(labelText: label);
   }
 
   @override
@@ -95,87 +101,126 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        title: Text(
-          _isEditing ? 'Edit Alamat' : 'Tambah Alamat',
-          style: const TextStyle(color: AppColors.textDark, fontSize: 16, fontWeight: FontWeight.w700),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textDark,
-        elevation: 0,
+        title: Text(_isEditing ? 'Edit Alamat' : 'Tambah Alamat'),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
           children: [
-            TextFormField(
-              controller: _labelController,
-              decoration: _fieldDecoration('Label Alamat (contoh: Rumah, Kantor)'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Label wajib diisi' : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _recipientController,
-              decoration: _fieldDecoration('Nama Penerima'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Nama penerima wajib diisi' : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              decoration: _fieldDecoration('Nomor HP Penerima'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Nomor HP wajib diisi' : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _cityController,
-              decoration: _fieldDecoration('Kota/Kabupaten'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Kota wajib diisi' : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _addressController,
-              maxLines: 3,
-              decoration: _fieldDecoration('Alamat Lengkap (jalan, no rumah, RT/RW, patokan)'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Alamat wajib diisi' : null,
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(AppColors.radiusMd),
-                boxShadow: AppColors.shadowCard,
+            AppSection(
+              bottomBorder: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Label Alamat', style: AppTextStyles.label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _labelController,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      hintText: 'Contoh: Rumah, Kantor, Restoran',
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Label wajib diisi' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Nama Penerima', style: AppTextStyles.label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _recipientController,
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      hintText: 'Nama lengkap penerima',
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Nama penerima wajib diisi'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Nomor HP Penerima', style: AppTextStyles.label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      hintText: 'Contoh: 081234567890',
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Nomor HP wajib diisi'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Kota / Kabupaten', style: AppTextStyles.label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _cityController,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      hintText: 'Contoh: Surabaya',
+                    ),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Kota wajib diisi' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Alamat Lengkap', style: AppTextStyles.label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _addressController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      hintText: 'Jalan, nomor rumah, RT/RW, patokan',
+                      alignLabelWithHint: true,
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Alamat wajib diisi'
+                        : null,
+                  ),
+                ],
               ),
+            ),
+            const AppSectionGap(),
+            AppSection(
+              topBorder: true,
+              bottomBorder: true,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: SwitchListTile(
                 value: _isDefault,
                 onChanged: (value) => setState(() => _isDefault = value),
-                activeColor: AppColors.primary,
-                title: const Text('Jadikan alamat utama',
-                    style: TextStyle(fontSize: 13.5, color: AppColors.textDark, fontWeight: FontWeight.w600)),
-                subtitle: const Text('Dipakai otomatis saat checkout',
-                    style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                activeThumbColor: AppColors.primary,
+                title: const Text(
+                  'Jadikan alamat utama',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: AppColors.textDark,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Otomatis terpilih saat proses checkout',
+                  style: AppTextStyles.caption,
+                ),
               ),
             ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _isSaving ? null : _handleSave,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryDark,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
+                height: 48,
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _handleSave,
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Simpan Alamat'),
                 ),
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Text('Simpan Alamat', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
           ],

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
 import '../models/app_user.dart';
 import '../services/profile_service.dart';
+import '../widgets/app_section.dart';
 
-// Halaman untuk mengedit data profil user: nama lengkap dan nomor HP.
-// Email tidak bisa diubah dari sini karena terikat ke akun autentikasi.
+/// Edit user profile screen (name & phone; email is locked to auth account).
 class EditProfileScreen extends StatefulWidget {
   final AppUser user;
 
@@ -46,95 +46,121 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil berhasil diperbarui'), backgroundColor: AppColors.primary),
+      showAppSnackBar(
+        context,
+        'Profil berhasil diperbarui',
+        isSuccess: true,
       );
       Navigator.pop(context, updatedUser);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memperbarui profil: $e')),
+      showAppSnackBar(
+        context,
+        'Gagal memperbarui profil: $e',
+        isError: true,
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
   }
 
-  InputDecoration _fieldDecoration(String label, {String? helperText}) {
-    return InputDecoration(labelText: label, helperText: helperText);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text(
-          'Edit Profil',
-          style: TextStyle(color: AppColors.textDark, fontSize: 16, fontWeight: FontWeight.w700),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textDark,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Edit Profil')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
           children: [
-            TextFormField(
-              initialValue: widget.user.email,
-              readOnly: true,
-              decoration: _fieldDecoration('Email', helperText: 'Email tidak dapat diubah').copyWith(
-                fillColor: AppColors.border.withOpacity(0.3),
+            AppSection(
+              bottomBorder: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Email Terdaftar', style: AppTextStyles.label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    initialValue: widget.user.email,
+                    readOnly: true,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                    decoration: const InputDecoration(
+                      fillColor: AppColors.surfaceSubtle,
+                      helperText:
+                          'Email terikat dengan akun dan tidak dapat diubah.',
+                      prefixIcon: Icon(
+                        Icons.mail_outline_rounded,
+                        size: 20,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Nama Lengkap', style: AppTextStyles.label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      hintText: 'Masukkan nama lengkap',
+                      prefixIcon: Icon(
+                        Icons.person_outline_rounded,
+                        size: 20,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Nama tidak boleh kosong';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Nomor HP', style: AppTextStyles.label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      hintText: 'Contoh: 081234567890',
+                      prefixIcon: Icon(
+                        Icons.phone_outlined,
+                        size: 20,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Nomor HP tidak boleh kosong';
+                      }
+                      if (!RegExp(r'^[0-9+ -]+$').hasMatch(value.trim())) {
+                        return 'Nomor HP tidak valid';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _nameController,
-              decoration: _fieldDecoration('Nama Lengkap'),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Nama tidak boleh kosong';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              decoration: _fieldDecoration('Nomor HP'),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Nomor HP tidak boleh kosong';
-                }
-                final digitsOnly = RegExp(r'^[0-9+ -]+$');
-                if (!digitsOnly.hasMatch(value.trim())) {
-                  return 'Nomor HP tidak valid';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _isSaving ? null : _handleSave,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryDark,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
+                height: 48,
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _handleSave,
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Simpan Perubahan'),
                 ),
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Text('Simpan Perubahan', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
           ],

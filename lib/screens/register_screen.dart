@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_theme.dart';
+import '../widgets/app_state_view.dart';
 
-// Halaman registrasi akun baru.
+/// Registration screen for creating a new BlueCatch account.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -15,6 +16,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _obscurePassword = true;
   String? _errorMessage;
 
   @override
@@ -26,14 +28,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _register() async {
-    if (_nameController.text.trim().isEmpty ||
-        _emailController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty) {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
       setState(() => _errorMessage = 'Semua kolom wajib diisi');
       return;
     }
 
-    if (_passwordController.text.length < 6) {
+    if (password.length < 6) {
       setState(() => _errorMessage = 'Password minimal 6 karakter');
       return;
     }
@@ -44,27 +48,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      // full_name dikirim lewat metadata, akan otomatis masuk ke tabel
-      // profiles lewat trigger handle_new_user() yang sudah dibuat di SQL.
       await Supabase.instance.client.auth.signUp(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-        data: {'full_name': _nameController.text.trim()},
+        email: email,
+        password: password,
+        data: {'full_name': name},
       );
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Registrasi berhasil! Silakan cek email untuk verifikasi (jika diaktifkan), atau langsung login.'),
-            backgroundColor: AppColors.primary,
-          ),
-        );
-        Navigator.pop(context);
-      }
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        'Registrasi berhasil! Silakan cek email untuk verifikasi atau langsung masuk.',
+        isSuccess: true,
+        duration: const Duration(seconds: 4),
+      );
+      Navigator.pop(context);
     } on AuthException catch (e) {
-      setState(() => _errorMessage = e.message);
-    } catch (e) {
-      setState(() => _errorMessage = 'Terjadi kesalahan. Coba lagi.');
+      if (mounted) setState(() => _errorMessage = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Terjadi kesalahan. Coba lagi.');
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -73,80 +76,133 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppColors.textDark,
+        title: const Text('Daftar Akun'),
       ),
       body: SafeArea(
-        child: Padding(
+        child: ListView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Image.asset('assets/images/logo_full.png', height: 56, fit: BoxFit.contain),
-              const SizedBox(height: 20),
-              const Text(
-                'Buat Akun Baru',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.textDark),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Image.asset(
+                'assets/images/logo_full.png',
+                height: 36,
+                fit: BoxFit.contain,
               ),
-              const SizedBox(height: 8),
-              const Text('Isi data diri kamu untuk mulai belanja', style: TextStyle(color: AppColors.textGrey)),
-              const SizedBox(height: 24),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Buat Akun Baru',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+                color: AppColors.textDark,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Lengkapi data diri untuk mulai belanja hasil laut segar.',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13.5,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 24),
 
-              if (_errorMessage != null)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: AppColors.danger.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(_errorMessage!, style: const TextStyle(color: AppColors.danger, fontSize: 13)),
-                ),
-
-              TextField(
-                controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Nama Lengkap'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password (min. 6 karakter)'),
-              ),
-              const SizedBox(height: 20),
-
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _register,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryDark,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppColors.radiusPill)),
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Text('Daftar', style: TextStyle(fontWeight: FontWeight.w700)),
-                ),
-              ),
+            if (_errorMessage != null) ...[
+              AppBanner.error(message: _errorMessage!),
+              const SizedBox(height: 16),
             ],
-          ),
+
+            const Text('Nama Lengkap', style: AppTextStyles.label),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _nameController,
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                hintText: 'Contoh: Budi Santoso',
+                prefixIcon: Icon(
+                  Icons.person_outline_rounded,
+                  size: 20,
+                  color: AppColors.textGrey,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            const Text('Email', style: AppTextStyles.label),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              decoration: const InputDecoration(
+                hintText: 'nama@email.com',
+                prefixIcon: Icon(
+                  Icons.mail_outline_rounded,
+                  size: 20,
+                  color: AppColors.textGrey,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            const Text('Password', style: AppTextStyles.label),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _isLoading ? null : _register(),
+              decoration: InputDecoration(
+                hintText: 'Minimal 6 karakter',
+                prefixIcon: const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 20,
+                  color: AppColors.textGrey,
+                ),
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword
+                      ? 'Tampilkan password'
+                      : 'Sembunyikan password',
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 20,
+                    color: AppColors.textGrey,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: _isLoading ? null : _register,
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text('Daftar'),
+              ),
+            ),
+          ],
         ),
       ),
     );

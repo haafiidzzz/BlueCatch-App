@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import '../config/app_theme.dart';
-import '../widgets/app_card.dart';
+import '../widgets/app_section.dart';
 import '../widgets/gradient_hero_banner.dart';
 
-// Halaman Pusat Bantuan. Kontennya statis (belum dari backend),
-// berisi FAQ umum seputar penggunaan BlueCatch dan info kontak resmi.
+/// Help center screen with flat hairline FAQ accordion and official contacts.
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
 
@@ -12,33 +11,27 @@ class HelpScreen extends StatelessWidget {
     _FaqItem(
       question: 'Bagaimana cara melacak status pesanan saya?',
       answer:
-          'Buka menu Profil, lalu pilih "Riwayat Pesanan". Status pesanan akan '
-          'diperbarui secara berkala mulai dari Diproses, Dikirim, hingga Selesai.',
+          'Buka menu Pesanan di navigasi bawah atau melalui Profil → Riwayat Pesanan. Status pesanan diperbarui mulai dari Diproses, Dikirim, hingga Selesai.',
     ),
     _FaqItem(
       question: 'Apakah produk hasil laut dijamin segar?',
       answer:
-          'Ya. Seluruh produk dikirim langsung dari mitra nelayan dan tambak '
-          'terpercaya, serta dikemas menggunakan sistem cold chain untuk menjaga '
-          'kesegaran hingga sampai ke tangan Anda.',
+          'Ya. Seluruh produk dikirim langsung dari mitra nelayan dan tambak terpercaya menggunakan kemasan cold chain untuk menjaga kesegaran.',
     ),
     _FaqItem(
       question: 'Metode pembayaran apa saja yang tersedia?',
       answer:
-          'BlueCatch mendukung transfer bank, e-wallet, dan pembayaran di tempat '
-          '(COD) untuk wilayah tertentu. Pilihan metode dapat dilihat pada halaman checkout.',
+          'BlueCatch mendukung simulasi Transfer Bank, Dompet Digital, dan bayar di tempat (COD) pada halaman konfirmasi pesanan.',
     ),
     _FaqItem(
       question: 'Bagaimana jika produk yang diterima tidak sesuai?',
       answer:
-          'Anda dapat mengajukan komplain melalui kontak resmi di bawah ini '
-          'maksimal 1x24 jam setelah pesanan diterima, disertai foto/video produk.',
+          'Hubungi kontak dukungan di bawah ini maksimal 1×24 jam setelah pesanan diterima dengan menyertakan foto atau video produk.',
     ),
     _FaqItem(
       question: 'Bagaimana cara mengubah data profil saya?',
       answer:
-          'Buka menu Profil, lalu pilih "Edit Profil" untuk memperbarui nama '
-          'lengkap dan nomor HP yang terdaftar.',
+          'Buka menu Profil, lalu pilih "Edit Profil" untuk memperbarui nama lengkap dan nomor HP yang terdaftar.',
     ),
   ];
 
@@ -46,57 +39,83 @@ class HelpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text(
-          'Pusat Bantuan',
-          style: TextStyle(color: AppColors.textDark, fontSize: 16, fontWeight: FontWeight.w700),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textDark,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Pusat Bantuan')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
         children: [
-          const GradientHeroBanner(
-            icon: Icons.support_agent_outlined,
-            title: 'Pusat Bantuan BlueCatch',
-            subtitle: 'Temukan jawaban atas pertanyaan yang sering diajukan, '
-                'atau hubungi tim dukungan kami untuk bantuan lebih lanjut.',
+          const AppSection(
+            bottomBorder: true,
+            child: GradientHeroBanner(
+              icon: Icons.support_agent_rounded,
+              title: 'Butuh bantuan pesanan?',
+              subtitle:
+                  'Temukan jawaban cepat di daftar pertanyaan umum atau hubungi tim BlueCatch.',
+            ),
           ),
-          const SizedBox(height: 20),
-          const Text(
-            'Pertanyaan Umum',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark),
-          ),
-          const SizedBox(height: 10),
-          ..._faqItems.map((item) => _FaqTile(item: item)),
-          const SizedBox(height: 20),
-          const Text(
-            'Hubungi Kami',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textDark),
-          ),
-          const SizedBox(height: 10),
-          AppCard(
-            child: const Column(
+          const AppSectionGap(),
+          AppSection(
+            topBorder: true,
+            bottomBorder: true,
+            padding: EdgeInsets.zero,
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _ContactRow(icon: Icons.email_outlined, label: 'support@bluecatch.id'),
-                SizedBox(height: 12),
-                _ContactRow(icon: Icons.phone_outlined, label: '0800-1-BLUECATCH'),
-                SizedBox(height: 12),
-                _ContactRow(icon: Icons.access_time, label: 'Senin - Sabtu, 08.00 - 20.00 WIB'),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 6),
+                  child: Text(
+                    'Pertanyaan Umum',
+                    style: AppTextStyles.sectionTitle,
+                  ),
+                ),
+                for (int i = 0; i < _faqItems.length; i++) ...[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: AppColors.divider,
+                    ),
+                  _FaqTile(item: _faqItems[i]),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          const Center(
-            child: Text(
-              'BlueCatch © 2026 — Segala hak dilindungi.',
-              style: TextStyle(fontSize: 11, color: AppColors.textGrey),
+          const AppSectionGap(),
+          const AppSection(
+            topBorder: true,
+            bottomBorder: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Hubungi Kami', style: AppTextStyles.sectionTitle),
+                SizedBox(height: 14),
+                _ContactRow(
+                  icon: Icons.mail_outline_rounded,
+                  label: 'Email',
+                  value: 'support@bluecatch.id',
+                ),
+                Divider(height: 22, color: AppColors.divider),
+                _ContactRow(
+                  icon: Icons.phone_outlined,
+                  label: 'Call Center',
+                  value: '0800-1-BLUECATCH',
+                ),
+                Divider(height: 22, color: AppColors.divider),
+                _ContactRow(
+                  icon: Icons.access_time_rounded,
+                  label: 'Jam Operasional',
+                  value: 'Senin – Sabtu, 08.00 – 20.00 WIB',
+                ),
+              ],
             ),
           ),
+          const SizedBox(height: 20),
+          const Center(
+            child: Text(
+              'BlueCatch © 2026',
+              style: AppTextStyles.caption,
+            ),
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -117,32 +136,32 @@ class _FaqTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppColors.radiusMd),
-        boxShadow: AppColors.shadowCard,
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          expandedAlignment: Alignment.centerLeft,
-          iconColor: AppColors.primary,
-          collapsedIconColor: AppColors.textGrey,
-          title: Text(
-            item.question,
-            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textDark),
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        expandedAlignment: Alignment.centerLeft,
+        iconColor: AppColors.primary,
+        collapsedIconColor: AppColors.textGrey,
+        title: Text(
+          item.question,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textDark,
           ),
-          children: [
-            Text(
-              item.answer,
-              style: const TextStyle(fontSize: 13, color: AppColors.textGrey, height: 1.5),
-            ),
-          ],
         ),
+        children: [
+          Text(
+            item.answer,
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+              height: 1.5,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -151,20 +170,45 @@ class _FaqTile extends StatelessWidget {
 class _ContactRow extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String value;
 
-  const _ContactRow({required this.icon, required this.label});
+  const _ContactRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(6),
-          decoration: const BoxDecoration(color: AppColors.primaryLight, shape: BoxShape.circle),
-          child: Icon(icon, size: 15, color: AppColors.primary),
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(AppColors.radiusSm),
+          ),
+          child: Icon(icon, size: 18, color: AppColors.primary),
         ),
-        const SizedBox(width: 10),
-        Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textDark, fontWeight: FontWeight.w600)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: AppTextStyles.caption),
+              const SizedBox(height: 1),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  color: AppColors.textDark,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
